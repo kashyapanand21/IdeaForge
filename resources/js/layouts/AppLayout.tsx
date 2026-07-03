@@ -12,8 +12,10 @@ interface SharedProps {
     auth: Auth;
     name: string;
     flash: { status: string | null };
+    unreadNotificationsCount: number;
     [key: string]: unknown;
 }
+const { auth, flash, unreadNotificationsCount } = usePage<SharedProps>().props;
 
 const navItems = [
     { key: 'dashboard', label: 'Dashboard', icon: 'dashboard', href: '/dashboard' },
@@ -158,7 +160,9 @@ export default function AppLayout({ children, active }: Props) {
                             p-2 rounded-full transition-colors"
                     >
                         <span className="material-symbols-outlined">notifications</span>
-                        <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full" />
+                        {unreadNotificationsCount > 0 && (
+                            <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full" />
+                        )}
                     </Link>
 
                     <Link href="/profile" className="flex items-center gap-2">

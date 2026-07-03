@@ -1,52 +1,67 @@
-import { Head } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
 
-interface Notification {
-    id: number;
-    name: string;
-    action: string;
-    type: string;
-    time: string;
-    unread: boolean;
-    tag?: string;
-    tagColor?: string;
+interface NotificationData {
+    idea_id?: number;
+    comment_id?: number;
+    commenter_id?: number;
+    is_reply?: boolean;
+    voter_id?: number;
+    vote?: 'up' | 'down';
 }
 
-const initialNotifications: Notification[] = [
-    { id: 1, name: 'Sarah Chen', action: 'invited you to join the Eco-Track Dashboard team.', type: 'Team Invitation', time: '2 mins ago', unread: true },
-    { id: 2, name: 'Marcus Holloway', action: 'commented on your idea "Decentralized Energy Grids".', type: 'New Comment', time: '15 mins ago', unread: true },
-    { id: 3, name: 'Lena Volkov', action: 'validated the Carbon Capture Prototype.', type: 'Idea Validated', time: '3 hours ago', unread: false, tag: 'Validated', tagColor: 'bg-secondary-container text-on-secondary-container' },
-    { id: 4, name: 'System', action: 'Your idea "Hyperlocal Groceries" has reached 50 upvotes!', type: 'Milestone', time: '6 hours ago', unread: false },
-    { id: 5, name: 'Aria Smith', action: 'updated the roadmap for Project Aurora.', type: 'Roadmap Update', time: '8 hours ago', unread: false },
-];
+interface DatabaseNotification {
+    id: string;
+    type: string;
+    data: NotificationData;
+    read_at: string | null;
+    created_at: string;
+}
 
-const typeIcon: Record<string, string> = {
-    'Team Invitation': 'group',
-    'New Comment': 'chat_bubble',
-    'Idea Validated': 'verified',
-    'Milestone': 'rocket_launch',
-    'Roadmap Update': 'edit_calendar',
+interface PaginatedNotifications {
+    data: DatabaseNotification[];
+    current_page: number;
+    last_page: number;
+}
+
+interface Props {
+    notifications: PaginatedNotifications;
+    [key: string]: unknown;
+}
+
+const typeConfig: Record<string, { label: string; icon: string }> = {
+    'App\\Notifications\\CommentPostedNotification': { label: 'New Comment', icon: 'chat_bubble' },
+    'App\\Notifications\\IdeaVotedNotification': { label: 'New Vote', icon: 'thumb_up' },
 };
 
+function timeAgo(dateString: string): string {
+    const seconds = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000);
+    if (seconds < 60) return 'just now';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes} min${minutes === 1 ? '' : 's'} ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+    const days = Math.floor(hours / 24);
+    return `${days} day${days === 1 ? '' : 's'} ago`;
+}
+
 export default function NotificationsIndex() {
-    const [notifications, setNotifications] = useState<Notification[]>(initialNotifications);
-    const [allRead, setAllRead] = useState(false);
+    const { notifications } = usePage<Props>().props;
+    const items = notifications.data;
+    const hasUnread = items.some((n) => n.read_at === null);
 
     const markAllRead = () => {
-        setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
-        setAllRead(true);
+        router.post(route('notifications.read-all'), {}, { preserveScroll: true });
     };
 
-    const recent = notifications.slice(0, 2);
-    const earlier = notifications.slice(2);
+    const markOneRead = (id: string) => {
+        router.patch(route('notifications.read', id), {}, { preserveScroll: true });
+    };
 
     return (
         <AppLayout active="notifications">
             <Head title="Notifications | IdeaForge" />
             <div className="max-w-3xl mx-auto px-6 py-8">
-
-                {/* Header */}
                 <div className="flex items-end justify-between mb-6">
                     <div>
                         <h1 className="text-3xl font-bold text-on-surface">Notifications</h1>
@@ -54,26 +69,20 @@ export default function NotificationsIndex() {
                     </div>
                     <button
                         onClick={markAllRead}
-                        disabled={allRead}
+                        disabled={!hasUnread}
                         className="flex items-center gap-2 px-4 py-2 border border-outline-variant text-on-surface-variant text-sm font-medium rounded-lg hover:bg-surface-container transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        <span className="material-symbols-outlined text-lg">{allRead ? 'check_circle' : 'done_all'}</span>
-                        {allRead ? 'All Read' : 'Mark all as read'}
+                        <span className="material-symbols-outlined text-lg">{hasUnread ? 'done_all' : 'check_circle'}</span>
+                        {hasUnread ? 'Mark all as read' : 'All Read'}
                     </button>
                 </div>
 
                 <div className="space-y-1">
-
-                    {/* Recent */}
-                    <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider px-2 mb-2">Recent</p>
-                    {recent.map((n) => (
-                        <NotificationItem key={n.id} notification={n} />
-                    ))}
-
-                    {/* Earlier */}
-                    <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider px-2 pt-6 mb-2">Earlier Today</p>
-                    {earlier.map((n) => (
-                        <NotificationItem key={n.id} notification={n} />
+                    {items.length === 0 && (
+                        <p className="text-on-surface-variant text-sm px-2 py-8 text-center">No notifications yet.</p>
+                    )}
+                    {items.map((n) => (
+                        <NotificationItem key={n.id} notification={n} onRead={markOneRead} />
                     ))}
                 </div>
             </div>
@@ -81,44 +90,39 @@ export default function NotificationsIndex() {
     );
 }
 
-function NotificationItem({ notification: n }: { notification: Notification }) {
-    return (
-        <div className={`group flex items-start gap-4 p-4 rounded-xl relative transition-all cursor-pointer
-            ${n.unread
-                ? 'bg-white border border-outline-variant/30 hover:shadow-sm'
-                : 'bg-surface-container-lowest/50 border border-transparent hover:bg-surface-container-low'
-            }`}>
+function NotificationItem({ notification: n, onRead }: { notification: DatabaseNotification; onRead: (id: string) => void }) {
+    const config = typeConfig[n.type] ?? { label: 'Notification', icon: 'notifications' };
+    const unread = n.read_at === null;
 
-            {/* Unread dot */}
-            {n.unread && (
+    return (
+        <div
+            onClick={() => unread && onRead(n.id)}
+            className={`group flex items-start gap-4 p-4 rounded-xl relative transition-all cursor-pointer
+                ${unread
+                    ? 'bg-white border border-outline-variant/30 hover:shadow-sm'
+                    : 'bg-surface-container-lowest/50 border border-transparent hover:bg-surface-container-low'
+                }`}
+        >
+            {unread && (
                 <div className="absolute right-6 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary" />
             )}
 
-            {/* Avatar / icon */}
             <div className="w-12 h-12 rounded-lg bg-surface-container border border-outline-variant/20 flex items-center justify-center shrink-0 text-primary">
-                <span className="material-symbols-outlined">{typeIcon[n.type] ?? 'notifications'}</span>
+                <span className="material-symbols-outlined">{config.icon}</span>
             </div>
 
-            {/* Content */}
             <div className="flex-1 pr-6">
                 <p className="text-sm text-on-surface">
-                    <span className="font-semibold text-primary">{n.name}</span>{' '}
-                    {n.action}
+                    {config.label === 'New Comment'
+                        ? (n.data.is_reply ? 'Someone replied to a comment on your idea.' : 'Someone commented on your idea.')
+                        : `Someone voted ${n.data.vote} on your idea.`}
                 </p>
                 <div className="flex items-center gap-2 mt-1 text-on-surface-variant text-xs">
-                    <span className="material-symbols-outlined text-sm">{typeIcon[n.type] ?? 'notifications'}</span>
-                    <span>{n.type}</span>
+                    <span>{config.label}</span>
                     <span>•</span>
-                    <span>{n.time}</span>
+                    <span>{timeAgo(n.created_at)}</span>
                 </div>
             </div>
-
-            {/* Optional tag */}
-            {n.tag && (
-                <div className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-tight self-center shrink-0 ${n.tagColor}`}>
-                    {n.tag}
-                </div>
-            )}
         </div>
     );
 }
