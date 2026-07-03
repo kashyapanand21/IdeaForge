@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\IdeaController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamInviteController;
 use App\Http\Controllers\TeamMemberController;
@@ -75,7 +76,9 @@ Route::middleware('auth')->group(function () {
         Route::inertia('/hackathons', 'hackathons/index')->name('hackathons.index');
         Route::inertia('/hackathons/1', 'hackathons/show')->name('hackathons.show');
 
-        Route::inertia('/notifications', 'notifications/index')->name('notifications.index');
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+        Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 
         Route::inertia('/profile', 'profile/index')->name('profile.index');
         Route::patch('/profile', fn () => redirect('/profile'))->name('profile.update');
