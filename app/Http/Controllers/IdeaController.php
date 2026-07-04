@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Events\IdeaStatusChanged;
 
 class IdeaController extends Controller
 {
@@ -137,7 +138,13 @@ class IdeaController extends Controller
             'status' => ['required', 'in:raw,in_discussion,validated,shelved'],
         ]);
 
+        $oldStatus = $idea->status;
+
         $idea->update(['status' => $request->status]);
+
+        if ($oldStatus !== $idea->status) {
+            IdeaStatusChanged::dispatch($idea, $oldStatus, $request->user()->id);
+        }
 
         return back()->with('status', 'Status updated.');
     }

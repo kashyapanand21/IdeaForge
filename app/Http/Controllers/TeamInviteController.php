@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Models\User;
 
 class TeamInviteController extends Controller
 {
@@ -44,8 +45,14 @@ class TeamInviteController extends Controller
             'expires_at' => now()->addHours(48),
         ]);
 
-        Notification::route('mail', $invite->email)
-            ->notify(new TeamInviteNotification($invite));
+        $existingUser = User::where('email', $invite->email)->first();
+
+        if ($existingUser) {
+            $existingUser->notify(new TeamInviteNotification($invite));
+        } else {
+            Notification::route('mail', $invite->email)
+                ->notify(new TeamInviteNotification($invite));
+        }
 
         return back()->with('status', 'Invite sent.');
     }

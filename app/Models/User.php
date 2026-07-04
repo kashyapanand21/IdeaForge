@@ -5,6 +5,8 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Support\Str;
+// use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,7 +25,17 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'avatar'])]
+
+
+/**
+ * @property int $id
+ * @property string $name
+ * @property string|null $username
+ * @property string $email
+ * ...
+ */
+#[Fillable(['name', 'username', 'email', 'password', 'avatar'])]
+// #[Fillable(['name', 'email', 'password', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -143,5 +155,20 @@ class User extends Authenticatable
     public function ownsTeam(Team $team): bool
     {
         return $team->owner_id === $this->id;
+    }
+
+    public static function generateUniqueUsernameFrom(string $name): string
+    {
+        $base = Str::slug($name, '');
+        $base = $base !== '' ? $base : 'user';
+        $username = $base;
+        $suffix = 1;
+
+        while (static::where('username', $username)->exists()) {
+            $username = $base.$suffix;
+            $suffix++;
+        }
+
+        return $username;
     }
 }

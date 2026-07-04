@@ -8,6 +8,13 @@ interface NotificationData {
     is_reply?: boolean;
     voter_id?: number;
     vote?: 'up' | 'down';
+    old_status?: string;
+    new_status?: string;
+    changed_by?: number;
+    team_id?: number;
+    team_invite_id?: number;
+    invited_by?: number;
+    role?: string;
 }
 
 interface DatabaseNotification {
@@ -30,18 +37,27 @@ interface Props {
 }
 
 const typeConfig: Record<string, { label: string; icon: string }> = {
+    'App\\Notifications\\IdeaStatusChangedNotification': { label: 'Status Changed', icon: 'sync_alt' },
     'App\\Notifications\\CommentPostedNotification': { label: 'New Comment', icon: 'chat_bubble' },
     'App\\Notifications\\IdeaVotedNotification': { label: 'New Vote', icon: 'thumb_up' },
+    'App\\Notifications\\TeamInviteNotification': { label: 'Team Invitation', icon: 'group_add' },
 };
 
 function timeAgo(dateString: string): string {
     const seconds = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000);
+
     if (seconds < 60) return 'just now';
+
     const minutes = Math.floor(seconds / 60);
+
     if (minutes < 60) return `${minutes} min${minutes === 1 ? '' : 's'} ago`;
+
     const hours = Math.floor(minutes / 60);
+
     if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+
     const days = Math.floor(hours / 24);
+
     return `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
@@ -115,7 +131,11 @@ function NotificationItem({ notification: n, onRead }: { notification: DatabaseN
                 <p className="text-sm text-on-surface">
                     {config.label === 'New Comment'
                         ? (n.data.is_reply ? 'Someone replied to a comment on your idea.' : 'Someone commented on your idea.')
-                        : `Someone voted ${n.data.vote} on your idea.`}
+                        : config.label === 'New Vote'
+                        ? `Someone voted ${n.data.vote} on your idea.`
+                        : config.label === 'Status Changed'
+                        ? `Status changed from ${n.data.old_status} to ${n.data.new_status}.`
+                        : `You've been invited to join a team as ${n.data.role}.`}
                 </p>
                 <div className="flex items-center gap-2 mt-1 text-on-surface-variant text-xs">
                     <span>{config.label}</span>

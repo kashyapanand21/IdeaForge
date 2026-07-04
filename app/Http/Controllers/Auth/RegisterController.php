@@ -22,6 +22,7 @@ class RegisterController extends Controller
     {
         $user = User::create([
             'name' => $request->name,
+            'username' => User::generateUniqueUsernameFrom($request->name),
             'email' => $request->email,
             'password' => $request->password,
         ]);

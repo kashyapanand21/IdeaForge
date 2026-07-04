@@ -218,3 +218,70 @@ test('idea owner does not get notified when commenting on their own idea', funct
 
     expect($owner->fresh()->notifications()->count())->toBe(0);
 });
+
+test('posting a reply dispatches CommentPosted event', function () {
+    Event::fake();
+
+    $user = User::factory()->create();
+    $team = Team::factory()->create(['owner_id' => $user->id]);
+    TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => 'owner']);
+    $idea = Idea::factory()->shared($team)->create();
+    $comment = Comment::factory()->create(['idea_id' => $idea->id, 'user_id' => $user->id]);
+
+    $this->actingAs($user)
+        ->post(route('comments.reply', $comment), ['body' => 'A reply']);
+
+    Event::assertDispatched(CommentPosted::class, function ($event) use ($idea) {
+        return $event->comment->idea_id === $idea->id && $event->comment->isReply();
+    });
+});
+
+test('mentioning a team member by username sends them a notification', function () {
+    $owner = User::factory()->create();
+    $mentioned = User::factory()->create(['username' => 'sarahchen']);
+    $team = Team::factory()->create(['owner_id' => $owner->id]);
+    TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $owner->id, 'role' => 'owner']);
+    TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $mentioned->id, 'role' => 'member']);
+    $idea = Idea::factory()->shared($team)->create(['user_id' => $owner->id]);
+
+    $this->actingAs($owner)
+        ->post(route('comments.store', $idea), ['body' => 'Hey @sarahchen check this out']);
+
+    expect($mentioned->fresh()->notifications()->count())->toBe(1);
+});
+
+test('mentioning yourself does not send a notification', function () {
+    $owner = User::factory()->create(['username' => 'owneruser']);
+    $team = Team::factory()->create(['owner_id' => $owner->id]);
+    TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $owner->id, 'role' => 'owner']);
+    $idea = Idea::factory()->shared($team)->create(['user_id' => $owner->id]);
+
+    $this->actingAs($owner)
+        ->post(route('comments.store', $idea), ['body' => 'Note to @owneruser: fix this']);
+
+    expect($owner->fresh()->notifications()->count())->toBe(0);
+});
+
+test('mentioning a non-team-member username does nothing', function () {
+    $owner = User::factory()->create();
+    $outsider = User::factory()->create(['username' => 'randomguy']);
+    $team = Team::factory()->create(['owner_id' => $owner->id]);
+    TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $owner->id, 'role' => 'owner']);
+    $idea = Idea::factory()->shared($team)->create(['user_id' => $owner->id]);
+
+    $this->actingAs($owner)
+        ->post(route('comments.store', $idea), ['body' => 'Hey @randomguy this is not for you']);
+
+    expect($outsider->fresh()->notifications()->count())->toBe(0);
+});
+
+test('mentions on a private idea are not processed', function () {
+    $owner = User::factory()->create();
+    $someone = User::factory()->create(['username' => 'ghosttarget']);
+    $idea = Idea::factory()->create(['user_id' => $owner->id]);
+
+    $this->actingAs($owner)
+        ->post(route('comments.store', $idea), ['body' => 'Talking to myself @ghosttarget']);
+
+    expect($someone->fresh()->notifications()->count())->toBe(0);
+});

@@ -10,6 +10,7 @@ use App\Models\Idea;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\RateLimiter;
 
+
 // use App\Events\CommentPosted;
 
 class CommentController extends Controller
@@ -49,12 +50,14 @@ class CommentController extends Controller
         }
         RateLimiter::hit($key, 60);
 
-        Comment::create([
+        $reply = Comment::create([
             'idea_id' => $comment->idea_id,
             'user_id' => $request->user()->id,
             'parent_id' => $comment->id,
             'body' => $request->validated('body'),
         ]);
+
+        CommentPosted::dispatch($reply);
 
         return back();
     }
