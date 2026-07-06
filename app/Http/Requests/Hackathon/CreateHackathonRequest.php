@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Hackathon;
 
 use App\Models\Hackathon;
+use App\Models\Idea;
 use App\Models\Team;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -47,7 +48,8 @@ class CreateHackathonRequest extends FormRequest
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
         ];
     }
-    public function withValidator($validator): void
+
+    public function withValidator(\Illuminate\Validation\Validator $validator): void
     {
         $validator->after(function ($validator) {
             $ideaId = $this->input('idea_id');
@@ -56,10 +58,10 @@ class CreateHackathonRequest extends FormRequest
                 return;
             }
 
-            $idea = \App\Models\Idea::find($ideaId);
-            $teamId = $this->input('team_id');
+            $idea = \App\Models\Idea::find((int) $ideaId);
+            $teamId = (int) $this->input('team_id');
 
-            if ($idea === null || (int) $idea->team_id !== (int) $teamId) {
+            if ($idea === null || (int) $idea->team_id !== $teamId) {
                 $validator->errors()->add('idea_id', 'This idea does not belong to the selected team.');
             }
         });

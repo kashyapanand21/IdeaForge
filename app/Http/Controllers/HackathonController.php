@@ -15,26 +15,12 @@ class HackathonController extends Controller
     {
         $user = auth()->user();
 
-        // A hackathon has no "private" state like Idea does — visibility is
-        // purely "am I on the team this hackathon belongs to."
         $teamIds = $user->teams()->pluck('teams.id');
 
         $hackathons = Hackathon::whereIn('team_id', $teamIds)
             ->with(['team', 'idea', 'milestones'])
             ->latest()
-            ->get()
-            ->map(function (Hackathon $hackathon) {
-                $total = $hackathon->milestones->count();
-                $done = $hackathon->milestones->where('status', 'done')->count();
-
-                // Computed, not stored — matches how the mock's `progress` field
-                // was really just a derived percentage, never a DB column.
-                $hackathon->progress = $total > 0
-                    ? (int) round(($done / $total) * 100)
-                    : null;
-
-                return $hackathon;
-            });
+            ->get();
 
         return Inertia::render('hackathons/index', [
             'hackathons' => $hackathons,

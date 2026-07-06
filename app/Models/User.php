@@ -5,14 +5,14 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Support\Str;
-// use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+// use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -26,13 +26,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 
-
 /**
  * @property int $id
  * @property string $name
  * @property string|null $username
  * @property string $email
- * ...
+ *                         ...
  */
 #[Fillable(['name', 'username', 'email', 'password', 'avatar'])]
 // #[Fillable(['name', 'email', 'password', 'avatar'])]

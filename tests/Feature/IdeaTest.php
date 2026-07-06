@@ -4,8 +4,6 @@ use App\Models\Idea;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
-use App\Notifications\IdeaStatusChangedNotification;
-
 
 // ── Index ─────────────────────────────────────────────────────────────────────
 

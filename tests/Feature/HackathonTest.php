@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Hackathon;
+use App\Models\Idea;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
@@ -85,7 +86,7 @@ test('store rejects an idea_id that does not belong to the selected team', funct
     TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => 'owner']);
 
     $otherTeam = Team::factory()->create();
-    $idea = \App\Models\Idea::factory()->shared($otherTeam)->create();
+    $idea = Idea::factory()->shared($otherTeam)->create();
 
     $this->actingAs($user)
         ->post(route('hackathons.store'), [

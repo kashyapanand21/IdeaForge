@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\IdeaStatusChanged;
 use App\Http\Requests\Idea\CreateIdeaRequest;
 use App\Http\Requests\Idea\UpdateIdeaRequest;
 use App\Models\Idea;
@@ -10,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Events\IdeaStatusChanged;
 
 class IdeaController extends Controller
 {

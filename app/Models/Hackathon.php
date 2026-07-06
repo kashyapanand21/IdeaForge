@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
 /**
  * @property int $id
@@ -145,5 +146,22 @@ class Hackathon extends Model
     public function isOffline(): bool
     {
         return $this->mode === 'offline';
+    }
+    /** @return Attribute<int|null, never> */
+    protected function progress(): Attribute
+    {
+        return Attribute::make(
+            get: function () {
+                $total = $this->milestones->count();
+
+                if ($total === 0) {
+                    return null;
+                }
+
+                $done = $this->milestones->where('status', 'done')->count();
+
+                return (int) round(($done / $total) * 100);
+            },
+        );
     }
 }

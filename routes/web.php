@@ -6,6 +6,8 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\HackathonController;
+use App\Http\Controllers\HackathonMilestoneController;
 use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\TeamController;
@@ -13,8 +15,6 @@ use App\Http\Controllers\TeamInviteController;
 use App\Http\Controllers\TeamMemberController;
 use App\Http\Controllers\VoteController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\HackathonController;
-use App\Http\Controllers\HackathonMilestoneController;
 
 // Public
 Route::inertia('/', 'welcome')->name('home');

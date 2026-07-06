@@ -4,7 +4,6 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 
-
 test('inviting an existing user creates a database notification', function () {
     $owner = User::factory()->create();
     $invitee = User::factory()->create(); // already has an account

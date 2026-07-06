@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\HackathonMilestone;
 use App\Models\Hackathon;
+use App\Models\HackathonMilestone;
 use App\Models\User;
 
 class HackathonMilestonePolicy

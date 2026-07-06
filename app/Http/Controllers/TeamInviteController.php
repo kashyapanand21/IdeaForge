@@ -6,6 +6,7 @@ use App\Http\Requests\Team\InviteMemberRequest;
 use App\Models\Team;
 use App\Models\TeamInvite;
 use App\Models\TeamMember;
+use App\Models\User;
 use App\Notifications\TeamInviteNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,6 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Models\User;
 
 class TeamInviteController extends Controller
 {

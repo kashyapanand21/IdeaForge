@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Hackathon;
 
 use App\Models\Hackathon;
+use App\Models\HackathonMilestone;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateMilestoneRequest extends FormRequest
@@ -12,7 +13,7 @@ class CreateMilestoneRequest extends FormRequest
         /** @var Hackathon $hackathon */
         $hackathon = $this->route('hackathon');
 
-        return $this->user()->can('create', [\App\Models\HackathonMilestone::class, $hackathon]);
+        return $this->user()->can('create', [HackathonMilestone::class, $hackathon]);
     }
 
     /** @return array<string, mixed> */

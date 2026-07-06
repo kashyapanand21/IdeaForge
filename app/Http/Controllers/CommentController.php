@@ -10,7 +10,6 @@ use App\Models\Idea;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\RateLimiter;
 
-
 // use App\Events\CommentPosted;
 
 class CommentController extends Controller
