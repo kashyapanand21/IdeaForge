@@ -13,6 +13,8 @@ use App\Http\Controllers\TeamInviteController;
 use App\Http\Controllers\TeamMemberController;
 use App\Http\Controllers\VoteController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\HackathonController;
+use App\Http\Controllers\HackathonMilestoneController;
 
 // Public
 Route::inertia('/', 'welcome')->name('home');
@@ -73,9 +75,6 @@ Route::middleware('auth')->group(function () {
         Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
             ->name('comments.destroy');
 
-        Route::inertia('/hackathons', 'hackathons/index')->name('hackathons.index');
-        Route::inertia('/hackathons/1', 'hackathons/show')->name('hackathons.show');
-
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
@@ -102,5 +101,19 @@ Route::middleware('auth')->group(function () {
             ->name('teams.members.destroy');
         Route::delete('/teams/{team}/leave', [TeamMemberController::class, 'leave'])
             ->name('teams.leave');
+        Route::get('/hackathons', [HackathonController::class, 'index'])->name('hackathons.index');
+        Route::post('/hackathons', [HackathonController::class, 'store'])->name('hackathons.store');
+        Route::get('/hackathons/{hackathon}', [HackathonController::class, 'show'])->name('hackathons.show');
+        Route::post('/hackathons/{hackathon}/status', [HackathonController::class, 'changeStatus'])->name('hackathons.status');
+        Route::delete('/hackathons/{hackathon}', [HackathonController::class, 'destroy'])->name('hackathons.destroy');
+
+        Route::post('/hackathons/{hackathon}/milestones', [HackathonMilestoneController::class, 'store'])
+            ->name('hackathon-milestones.store');
+        Route::patch('/milestones/{milestone}', [HackathonMilestoneController::class, 'update'])
+            ->name('hackathon-milestones.update');
+        Route::post('/milestones/{milestone}/done', [HackathonMilestoneController::class, 'markDone'])
+            ->name('hackathon-milestones.mark-done');
+        Route::delete('/milestones/{milestone}', [HackathonMilestoneController::class, 'destroy'])
+            ->name('hackathon-milestones.destroy');
     });
 });
