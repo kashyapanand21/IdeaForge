@@ -1,12 +1,11 @@
 <?php
 
-use App\Events\IdeaStatusChanged;
-use App\Events\TeamMemberJoined;
 use App\Models\Activity;
 use App\Models\Comment;
 use App\Models\Idea;
 use App\Models\IdeaVote;
 use App\Models\Team;
+use App\Models\TeamInvite;
 use App\Models\TeamMember;
 use App\Models\User;
 
@@ -173,7 +172,7 @@ test('accepting a team invite logs an activity', function () {
 
     TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $owner->id, 'role' => 'owner']);
 
-    $invite = \App\Models\TeamInvite::factory()->create([
+    $invite = TeamInvite::factory()->create([
         'team_id' => $team->id,
         'email' => $invitee->email,
         'status' => 'pending',

@@ -7,6 +7,7 @@ use App\Models\Idea;
 use App\Models\Team;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class CreateHackathonRequest extends FormRequest
 {
@@ -49,7 +50,7 @@ class CreateHackathonRequest extends FormRequest
         ];
     }
 
-    public function withValidator(\Illuminate\Validation\Validator $validator): void
+    public function withValidator(Validator $validator): void
     {
         $validator->after(function ($validator) {
             $ideaId = $this->input('idea_id');
@@ -58,7 +59,7 @@ class CreateHackathonRequest extends FormRequest
                 return;
             }
 
-            $idea = \App\Models\Idea::find((int) $ideaId);
+            $idea = Idea::find((int) $ideaId);
             $teamId = (int) $this->input('team_id');
 
             if ($idea === null || (int) $idea->team_id !== $teamId) {

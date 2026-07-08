@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use Database\Factories\ActivityFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Database\Factories\ActivityFactory;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -17,12 +18,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property string|null $subject_type
  * @property int|null $subject_id
  * @property array<string, mixed> $data
- * @property \Illuminate\Support\Carbon|null $created_at
+ * @property Carbon|null $created_at
  */
 #[Fillable(['team_id', 'user_id', 'type', 'subject_type', 'subject_id', 'data', 'created_at'])]
 class Activity extends Model
 {
     public $timestamps = false;
+
     /** @use HasFactory<ActivityFactory> */
     use HasFactory;
 
@@ -52,6 +54,7 @@ class Activity extends Model
         return $this->morphTo();
     }
 
+    /** @param array<string, mixed> $data */
     public static function log(Team $team, User $user, string $type, ?Model $subject, array $data): self
     {
         return self::create([

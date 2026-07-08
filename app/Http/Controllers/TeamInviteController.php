@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\TeamMemberJoined;
 use App\Http\Requests\Team\InviteMemberRequest;
 use App\Models\Team;
 use App\Models\TeamInvite;
@@ -15,7 +16,6 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Events\TeamMemberJoined;
 
 class TeamInviteController extends Controller
 {
