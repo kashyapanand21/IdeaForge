@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Events\TeamMemberJoined;
 
 class TeamInviteController extends Controller
 {
@@ -67,13 +68,15 @@ class TeamInviteController extends Controller
         }
 
         DB::transaction(function () use ($invite, $request): void {
-            TeamMember::create([
+            $teamMember = TeamMember::create([
                 'team_id' => $invite->team_id,
                 'user_id' => $request->user()->id,
                 'role' => $invite->role,
             ]);
 
             $invite->update(['status' => 'accepted']);
+
+            TeamMemberJoined::dispatch($teamMember);
         });
 
         return redirect()->route('teams.show', $invite->team_id)
