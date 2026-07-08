@@ -145,7 +145,7 @@ function HackathonCard({ hackathon }: { hackathon: (typeof hackathons)[0] }) {
         </span>
       </div>
 
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-4 pr-24">
         <div className="w-12 h-12 bg-[#ebe8e4] rounded-lg flex items-center justify-center flex-shrink-0">
           <span className="material-symbols-outlined text-[#9a4601] text-3xl">{h.icon}</span>
         </div>

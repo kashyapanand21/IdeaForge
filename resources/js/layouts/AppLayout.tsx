@@ -15,7 +15,7 @@ interface SharedProps {
     unreadNotificationsCount: number;
     [key: string]: unknown;
 }
-const { auth, flash, unreadNotificationsCount } = usePage<SharedProps>().props;
+// const { auth, flash, unreadNotificationsCount } = usePage<SharedProps>().props;
 
 const navItems = [
     { key: 'dashboard', label: 'Dashboard', icon: 'dashboard', href: '/dashboard' },
@@ -26,7 +26,7 @@ const navItems = [
 ] as const;
 
 export default function AppLayout({ children, active }: Props) {
-    const { auth, flash } = usePage<SharedProps>().props;
+    const { auth, flash, unreadNotificationsCount } = usePage<SharedProps>().props;
     const [sidebarOpen, setSidebarOpen] = useState(true);
 
     return (

@@ -20,8 +20,6 @@ createInertiaApp({
     },
 
     setup({ el, App, props }) {
-        // Make route() available globally so every component can use it
-        // without importing it every time
         // @ts-expect-error — ziggy attaches to window
         window.route = route;
         createRoot(el).render(<App {...props} />);
