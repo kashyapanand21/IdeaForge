@@ -2,7 +2,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import createServer from '@inertiajs/react/server';
 import type { ComponentType } from 'react';
 import ReactDOMServer from 'react-dom/server';
-import { route } from 'ziggy-js';
+// import { route } from 'ziggy-js';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 const pages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx');
