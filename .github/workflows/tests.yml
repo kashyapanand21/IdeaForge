@@ -24,6 +24,20 @@ jobs:
       matrix:
         php-version: ['8.4', '8.5']
 
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: anand@C4AL
+          MYSQL_DATABASE: ideaforge_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -panand@C4AL"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
     steps:
       - name: Checkout code
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
@@ -59,6 +73,13 @@ jobs:
 
       - name: Run Type Analysis
         run: composer types:check
+
+      - name: Wait for MySQL
+        run: |
+          for i in {1..30}; do
+            mysqladmin ping -h 127.0.0.1 -u root -p'anand@C4AL' --silent && break
+            sleep 2
+          done
 
       - name: Tests
         run: php artisan test
