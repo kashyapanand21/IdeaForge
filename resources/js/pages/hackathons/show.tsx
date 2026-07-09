@@ -1,72 +1,105 @@
-import { Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
 
-type MilestoneStatus = 'done' | 'pending' | 'raw';
+type MilestoneStatus = 'pending' | 'in_progress' | 'done';
 
-interface Milestone {
+type Milestone = {
+    id: number;
     title: string;
-    assignee: string;
-    due: string;
+    description: string | null;
     status: MilestoneStatus;
+    due_date: string | null;
+    assigned_to: number | null;
+    assignedTo: { id: number; name: string } | null;
+};
+
+type Idea = { id: number; title: string; problem: string } | null;
+
+type Team = { id: number; name: string };
+
+type HackathonDetail = {
+    id: number;
+    name: string;
+    organizer: string | null;
+    website: string | null;
+    mode: string;
+    location: string | null;
+    team_size: number | null;
+    status: string;
+    starts_at: string | null;
+    ends_at: string | null;
+    team: Team;
+    idea: Idea;
+    createdBy: { id: number; name: string };
+    milestones: Milestone[];
+    progress: number | null;
+};
+
+type HackathonShowProps = {
+    hackathon: HackathonDetail;
+};
+
+function formatDate(dateStr: string | null): string {
+    if (!dateStr) return '—';
+    return new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-const initialMilestones: Milestone[] = [
-    { title: 'Initial Architecture & DB Schema', assignee: 'Alex River', due: 'Oct 14', status: 'done' },
-    { title: 'API Integration & Frontend Scaffold', assignee: 'Sarah Chen', due: 'Oct 18', status: 'pending' },
-    { title: 'User Authentication & Profile Logic', assignee: 'Jamie Fox', due: 'Oct 22', status: 'raw' },
-];
+function daysRemaining(endsAt: string | null): string {
+    if (!endsAt) return '—';
+    const days = Math.ceil((new Date(endsAt).getTime() - Date.now()) / 86_400_000);
+    return days > 0 ? `${days} Days` : 'Ended';
+}
 
-export default function HackathonShow() {
-    const [milestones, setMilestones] = useState<Milestone[]>(initialMilestones);
+export default function HackathonShow({ hackathon }: HackathonShowProps) {
+    const milestones = hackathon.milestones;
+    const completedCount = milestones.filter((m) => m.status === 'done').length;
+    const progressPercent = milestones.length > 0
+        ? Math.round((completedCount / milestones.length) * 100)
+        : 0;
 
-    const toggleMilestone = (index: number) => {
-        setMilestones(prev => prev.map((m, i) => {
-            if (i !== index) {
-                return m;
-            }
-
-            return { ...m, status: m.status === 'done' ? 'pending' : 'done' };
-        }));
-    };
-
-    const completedCount = milestones.filter(m => m.status === 'done').length;
-    const progressPercent = Math.round((completedCount / milestones.length) * 100);
+    function toggleMilestone(m: Milestone) {
+        if (m.status === 'done') {
+            router.patch(route('hackathon-milestones.update', m.id), { status: 'pending' });
+        } else {
+            router.post(route('hackathon-milestones.mark-done', m.id));
+        }
+    }
 
     return (
         <AppLayout active="ideas">
-            <Head title="Hackathon Detail | IdeaForge" />
+            <Head title={`${hackathon.name} | IdeaForge`} />
             <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
 
-                {/* ── Header bento ── */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
-                    {/* Main info */}
                     <div className="md:col-span-2 bg-white rounded-xl p-8 shadow-sm border border-outline-variant/30">
                         <div className="flex justify-between items-start mb-4">
                             <div>
                                 <div className="flex items-center gap-3 mb-2">
-                                    <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold uppercase tracking-wider">Building</span>
+                                    <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold uppercase tracking-wider">
+                                        {hackathon.status}
+                                    </span>
                                     <span className="text-on-surface-variant text-sm">Hackathon Detail</span>
                                 </div>
-                                <h1 className="text-4xl font-bold text-on-surface">Global Buildathon 2024</h1>
+                                <h1 className="text-4xl font-bold text-on-surface">{hackathon.name}</h1>
                                 <p className="text-on-surface-variant text-lg mt-1">
-                                    Organized by <span className="font-semibold text-primary">ForgeX Ecosystem</span>
+                                    Organized by <span className="font-semibold text-primary">{hackathon.organizer ?? hackathon.team.name}</span>
                                 </p>
                             </div>
-                            <a href="#" className="flex items-center gap-1 text-primary text-sm font-medium hover:underline">
-                                <span>Visit Site</span>
-                                <span className="material-symbols-outlined text-sm">open_in_new</span>
-                            </a>
+                            {hackathon.website && (
+                                <a href={hackathon.website} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-primary text-sm font-medium hover:underline">
+                                    <span>Visit Site</span>
+                                    <span className="material-symbols-outlined text-sm">open_in_new</span>
+                                </a>
+                            )}
                         </div>
 
-                        {/* Info row */}
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 pt-6 border-t border-outline-variant/20">
                             {[
-                                { icon: 'cloud', label: 'Mode', value: 'Remote' },
-                                { icon: 'location_on', label: 'Location', value: 'Global / SF Hub' },
-                                { icon: 'groups', label: 'Team Size', value: '2–5 Members' },
-                                { icon: 'calendar_month', label: 'Dates', value: 'Oct 12–28' },
+                                { icon: 'cloud', label: 'Mode', value: hackathon.mode },
+                                { icon: 'location_on', label: 'Location', value: hackathon.location ?? '—' },
+                                { icon: 'groups', label: 'Team Size', value: hackathon.team_size ? `${hackathon.team_size} Members` : '—' },
+                                { icon: 'calendar_month', label: 'Dates', value: `${formatDate(hackathon.starts_at)}–${formatDate(hackathon.ends_at)}` },
                             ].map((info) => (
                                 <div key={info.label} className="flex flex-col">
                                     <span className="text-on-surface-variant text-xs font-semibold uppercase">{info.label}</span>
@@ -79,25 +112,29 @@ export default function HackathonShow() {
                         </div>
                     </div>
 
-                    {/* Linked idea */}
                     <div className="bg-surface-container rounded-xl p-6 shadow-sm flex flex-col justify-between border border-outline-variant/50">
-                        <div>
-                            <span className="text-on-surface-variant text-xs font-semibold uppercase">Linked Idea</span>
-                            <h3 className="text-2xl font-semibold text-primary mt-2">EcoTrace Analytics</h3>
-                            <p className="text-on-surface-variant text-sm mt-2 line-clamp-3">
-                                A supply chain transparency platform leveraging distributed ledgers to track carbon footprints in real-time.
-                            </p>
-                        </div>
-                        <Link href="/ideas/1" className="text-primary text-sm font-semibold hover:underline mt-4 block">
-                            View Idea →
-                        </Link>
+                        {hackathon.idea ? (
+                            <>
+                                <div>
+                                    <span className="text-on-surface-variant text-xs font-semibold uppercase">Linked Idea</span>
+                                    <h3 className="text-2xl font-semibold text-primary mt-2">{hackathon.idea.title}</h3>
+                                    <p className="text-on-surface-variant text-sm mt-2 line-clamp-3">{hackathon.idea.problem}</p>
+                                </div>
+                                <Link href={route('ideas.show', hackathon.idea.id)} className="text-primary text-sm font-semibold hover:underline mt-4 block">
+                                    View Idea →
+                                </Link>
+                            </>
+                        ) : (
+                            <div>
+                                <span className="text-on-surface-variant text-xs font-semibold uppercase">Linked Idea</span>
+                                <p className="text-on-surface-variant text-sm mt-3">No idea linked yet.</p>
+                            </div>
+                        )}
                     </div>
                 </div>
 
-                {/* ── Milestones + sidebar ── */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-                    {/* Milestones */}
                     <div className="lg:col-span-2">
                         <div className="bg-white rounded-xl shadow-sm border border-outline-variant/30 overflow-hidden">
                             <div className="px-8 py-5 flex justify-between items-center border-b border-outline-variant/20">
@@ -108,15 +145,12 @@ export default function HackathonShow() {
                                 </button>
                             </div>
                             <div className="divide-y divide-outline-variant/10">
-                                {milestones.map((m, i) => (
-                                    <div
-                                        key={i}
-                                        className="group flex items-center gap-4 px-8 py-4 hover:bg-surface-container-low transition-colors"
-                                    >
-                                        <button
-                                            onClick={() => toggleMilestone(i)}
-                                            className="shrink-0 transition-opacity"
-                                        >
+                                {milestones.length === 0 && (
+                                    <p className="px-8 py-6 text-sm text-on-surface-variant">No milestones yet.</p>
+                                )}
+                                {milestones.map((m) => (
+                                    <div key={m.id} className="group flex items-center gap-4 px-8 py-4 hover:bg-surface-container-low transition-colors">
+                                        <button onClick={() => toggleMilestone(m)} className="shrink-0 transition-opacity">
                                             <span className={`material-symbols-outlined text-2xl ${m.status === 'done' ? 'text-secondary' : 'text-outline-variant'}`}>
                                                 {m.status === 'done' ? 'check_circle' : 'radio_button_unchecked'}
                                             </span>
@@ -128,19 +162,19 @@ export default function HackathonShow() {
                                                 </h4>
                                                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase
                                                     ${m.status === 'done' ? 'bg-secondary/10 text-secondary' :
-                                                      m.status === 'pending' ? 'bg-primary-container/20 text-primary' :
+                                                      m.status === 'in_progress' ? 'bg-primary-container/20 text-primary' :
                                                       'bg-surface-variant text-on-surface-variant'}`}>
-                                                    {m.status === 'done' ? 'Done' : m.status === 'pending' ? 'In Progress' : 'Raw'}
+                                                    {m.status === 'done' ? 'Done' : m.status === 'in_progress' ? 'In Progress' : 'Pending'}
                                                 </span>
                                             </div>
                                             <div className="flex items-center gap-4 mt-1 text-xs text-on-surface-variant">
                                                 <span className="flex items-center gap-1">
                                                     <span className="material-symbols-outlined text-sm">person</span>
-                                                    {m.assignee}
+                                                    {m.assignedTo?.name ?? 'Unassigned'}
                                                 </span>
                                                 <span className="flex items-center gap-1">
                                                     <span className="material-symbols-outlined text-sm">calendar_today</span>
-                                                    {m.due}
+                                                    {formatDate(m.due_date)}
                                                 </span>
                                             </div>
                                         </div>
@@ -153,20 +187,15 @@ export default function HackathonShow() {
                         </div>
                     </div>
 
-                    {/* Right sidebar */}
                     <div className="space-y-6">
 
-                        {/* Progress */}
                         <div className="bg-white rounded-xl p-6 shadow-sm border border-outline-variant/30">
                             <div className="flex justify-between items-end mb-4">
                                 <h4 className="text-sm font-semibold text-on-surface">Overall Progress</h4>
                                 <span className="text-2xl font-bold text-primary">{progressPercent}%</span>
                             </div>
                             <div className="w-full bg-surface-container rounded-full h-3 mb-4">
-                                <div
-                                    className="bg-primary h-3 rounded-full transition-all duration-700"
-                                    style={{ width: `${progressPercent}%` }}
-                                />
+                                <div className="bg-primary h-3 rounded-full transition-all duration-700" style={{ width: `${progressPercent}%` }} />
                             </div>
                             <div className="space-y-2 text-xs text-on-surface-variant">
                                 <div className="flex justify-between">
@@ -175,35 +204,15 @@ export default function HackathonShow() {
                                 </div>
                                 <div className="flex justify-between">
                                     <span>Days Remaining</span>
-                                    <span className="font-bold">12 Days</span>
+                                    <span className="font-bold">{daysRemaining(hackathon.ends_at)}</span>
                                 </div>
                             </div>
-                            <button className="w-full mt-6 py-2 border border-outline text-outline rounded-lg text-sm font-medium hover:bg-surface-container-low transition-colors">
-                                Update Status
-                            </button>
                         </div>
 
-                        {/* Project assets */}
-                        <div className="bg-white rounded-xl p-6 shadow-sm border border-outline-variant/30">
-                            <h4 className="text-sm font-semibold text-on-surface mb-4">Project Assets</h4>
-                            <div className="space-y-3">
-                                {[
-                                    { icon: 'code', bg: 'bg-on-surface', text: 'text-white', label: 'GitHub Repository', sub: 'private-repo/ecotrace' },
-                                    { icon: 'rocket_launch', bg: 'bg-secondary-container', text: 'text-on-secondary-container', label: 'Live Deployment', sub: 'ecotrace-demo.vercel.app' },
-                                    { icon: 'description', bg: 'bg-primary-container', text: 'text-on-primary-container', label: 'Submission Deck', sub: 'Last updated 2h ago' },
-                                ].map((link) => (
-                                    <a key={link.label} href="#" className="flex items-center gap-3 p-3 bg-surface-container-low rounded-lg hover:bg-surface-container transition-colors group">
-                                        <div className={`w-8 h-8 rounded ${link.bg} flex items-center justify-center ${link.text} shrink-0`}>
-                                            <span className="material-symbols-outlined text-sm">{link.icon}</span>
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-sm font-semibold text-on-surface">{link.label}</p>
-                                            <p className="text-[10px] text-on-surface-variant">{link.sub}</p>
-                                        </div>
-                                        <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">arrow_forward</span>
-                                    </a>
-                                ))}
-                            </div>
+                        {/* Project Assets: no backing data model yet (no repo/deployment/deck URL columns on Hackathon) — placeholder only, not wired */}
+                        <div className="bg-white rounded-xl p-6 shadow-sm border border-outline-variant/30 opacity-60">
+                            <h4 className="text-sm font-semibold text-on-surface mb-1">Project Assets</h4>
+                            <p className="text-xs text-on-surface-variant">Coming soon — repo/deployment/deck links aren't tracked yet.</p>
                         </div>
                     </div>
                 </div>

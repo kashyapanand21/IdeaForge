@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HackathonController;
 use App\Http\Controllers\HackathonMilestoneController;
 use App\Http\Controllers\IdeaController;
@@ -54,7 +55,7 @@ Route::middleware('auth')->group(function () {
 
     // App routes — require verified email
     Route::middleware('verified')->group(function () {
-        Route::inertia('/dashboard', 'dashboard')->name('dashboard');
+        Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
 
         // Ideas — real resource routes replacing the old stubs
         Route::resource('ideas', IdeaController::class);
