@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Activity;
 use App\Models\Hackathon;
 use App\Models\HackathonMilestone;
@@ -7,6 +8,7 @@ use App\Models\Idea;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use Illuminate\Http\Request;
 
 function joinTeam(User $user, Team $team, string $role = 'owner'): void
 {
@@ -172,24 +174,20 @@ test('recent activity only includes activity from teams the user belongs to', fu
         'team_id' => $otherTeam->id,
         'type' => 'idea_status_changed',
     ]);
-    $version = \Inertia\Inertia::getVersion();
 
+    // recentActivity is an Inertia::defer() prop, so it is intentionally
+    // absent from the normal full-page response. loadDeferredProps() makes
+    // Inertia's testing package perform the real follow-up partial-reload
+    // request itself (correct headers, correct version) and lets us assert
+    // against that second response's props.
     $this->actingAs($user)
-        ->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $version])
-        ->get(route('dashboard'))
-        ->assertOk();
-
-    $this->actingAs($user)
-        ->withHeaders([
-            'X-Inertia' => 'true',
-            'X-Inertia-Version' => $version,
-            'X-Inertia-Partial-Component' => 'dashboard',
-            'X-Inertia-Partial-Data' => 'recentActivity',
-        ])
         ->get(route('dashboard'))
         ->assertInertia(fn ($page) => $page
             ->component('dashboard')
-            ->has('recentActivity', 1)
-            ->where('recentActivity.0.id', $myActivity->id)
+            ->missing('recentActivity')
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->has('recentActivity', 1)
+                ->where('recentActivity.0.id', $myActivity->id)
+            )
         );
 });
