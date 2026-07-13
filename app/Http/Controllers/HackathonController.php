@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Facades\Cache;
 
 class HackathonController extends Controller
 {
@@ -33,6 +34,7 @@ class HackathonController extends Controller
             ...$request->validated(),
             'created_by' => auth()->id(),
         ]);
+        Cache::forget("dashboard:team:{$hackathon->team_id}:deadlines");
 
         return redirect()->route('hackathons.index')
             ->with('status', 'Hackathon added.');
@@ -58,6 +60,7 @@ class HackathonController extends Controller
         ]);
 
         $hackathon->update(['status' => $request->status]);
+        Cache::forget("dashboard:team:{$hackathon->team_id}:deadlines");
 
         return back()->with('status', 'Status updated.');
     }
@@ -67,6 +70,7 @@ class HackathonController extends Controller
         $this->authorize('delete', $hackathon);
 
         $hackathon->delete();
+        Cache::forget("dashboard:team:{$hackathon->team_id}:deadlines");
 
         return redirect()->route('hackathons.index')
             ->with('status', 'Hackathon deleted.');

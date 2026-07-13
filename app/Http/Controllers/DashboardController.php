@@ -6,7 +6,10 @@ use App\Models\Activity;
 use App\Models\Hackathon;
 use App\Models\HackathonMilestone;
 use App\Models\Idea;
+use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,14 +24,27 @@ class DashboardController extends Controller
         return Inertia::render('dashboard', [
             'upcomingDeadlines' => $this->upcomingDeadlines($teamIds),
             'ideasSummary' => $this->ideasSummary($user, $teamIds),
-            'recentActivity' => $this->recentActivity($teamIds),
-            'notificationsPreview' => $this->notificationsPreview($user),
+            'recentActivity' => Inertia::defer(fn () => $this->recentActivity($teamIds)),
+            'notificationsPreview' => Inertia::defer(fn () => $this->notificationsPreview($user)),
         ]);
     }
 
     private function upcomingDeadlines(Collection $teamIds): Collection
     {
-        $hackathonDeadlines = Hackathon::whereIn('team_id', $teamIds)
+        return $teamIds
+            ->flatMap(fn (int $teamId) => Cache::remember(
+                "dashboard:team:{$teamId}:deadlines",
+                now()->addMinutes(15),
+                fn () => $this->fetchDeadlinesForTeam($teamId)
+            ))
+            ->sortBy('date')
+            ->values()
+            ->take(10);
+    }
+
+    private function fetchDeadlinesForTeam(int $teamId): array
+    {
+        $hackathonDeadlines = Hackathon::where('team_id', $teamId)
             ->where('status', 'interested')
             ->whereNotNull('registration_deadline')
             ->with('team')
@@ -38,14 +54,14 @@ class DashboardController extends Controller
                 'id' => $hackathon->id,
                 'title' => $hackathon->name,
                 'team_name' => $hackathon->team->name,
-                'date' => $hackathon->registration_deadline,
+                'date' => $hackathon->registration_deadline->toISOString(),
                 'is_overdue' => $hackathon->registration_deadline->isPast(),
                 'url' => route('hackathons.show', $hackathon),
             ]);
 
         $milestoneDeadlines = HackathonMilestone::whereHas(
             'hackathon',
-            fn ($query) => $query->whereIn('team_id', $teamIds)
+            fn ($query) => $query->where('team_id', $teamId)
         )
             ->whereNotNull('due_date')
             ->where('status', '!=', 'done')
@@ -56,58 +72,72 @@ class DashboardController extends Controller
                 'id' => $milestone->id,
                 'title' => $milestone->title,
                 'team_name' => $milestone->hackathon->team->name,
-                'date' => $milestone->due_date,
+                'date' => $milestone->due_date->toISOString(),
                 'is_overdue' => $milestone->isOverdue(),
                 'url' => route('hackathons.show', $milestone->hackathon),
             ]);
 
-        return $hackathonDeadlines
-            ->concat($milestoneDeadlines)
-            ->sortBy('date')
-            ->values()
-            ->take(10);
+        return $hackathonDeadlines->concat($milestoneDeadlines)->all();
     }
 
     private function ideasSummary($user, Collection $teamIds): array
     {
-        $statuses = ['raw', 'in_discussion', 'validated', 'shelved'];
+        return Cache::remember(
+            "dashboard:user:{$user->id}:ideas-summary",
+            now()->addMinutes(15),
+            function () use ($user, $teamIds) {
+                $statuses = ['raw', 'in_discussion', 'validated', 'shelved'];
 
-        $countByStatus = fn ($query) => collect($statuses)
-            ->mapWithKeys(fn (string $status) => [
-                $status => (clone $query)->where('status', $status)->count(),
-            ]);
+                /** @param Builder<Idea>|HasMany<Idea, mixed> $query */
+                $countByStatus = fn (Builder|HasMany $query) => collect($statuses)
+                    ->mapWithKeys(fn (string $status) => [
+                        $status => (clone $query)->where('status', $status)->count(),
+                    ]);
 
-        $personalQuery = $user->privateIdeas();
-        $teamQuery = Idea::whereIn('team_id', $teamIds);
+                $personalQuery = $user->privateIdeas();
+                $teamQuery = Idea::whereIn('team_id', $teamIds);
 
-        return [
-            'personal' => [
-                'total' => (clone $personalQuery)->count(),
-                'by_status' => $countByStatus($personalQuery),
-            ],
-            'team' => [
-                'total' => (clone $teamQuery)->count(),
-                'by_status' => $countByStatus($teamQuery),
-            ],
-        ];
+                return [
+                    'personal' => [
+                        'total' => (clone $personalQuery)->count(),
+                        'by_status' => $countByStatus($personalQuery),
+                    ],
+                    'team' => [
+                        'total' => (clone $teamQuery)->count(),
+                        'by_status' => $countByStatus($teamQuery),
+                    ],
+                ];
+            }
+        );
     }
 
+    /** @return Collection<int, array<string, mixed>> */
     private function recentActivity(Collection $teamIds): Collection
     {
-        return Activity::whereIn('team_id', $teamIds)
-            ->latest()
-            ->take(8)
-            ->with('user')
-            ->get()
-            ->map(fn (Activity $activity) => [
-                'id' => $activity->id,
-                'type' => $activity->type,
-                'user_name' => $activity->user->name,
-                'data' => $activity->data,
-                'created_at' => $activity->created_at,
-            ]);
+        return $teamIds
+            ->flatMap(fn (int $teamId) => Cache::remember(
+                "dashboard:team:{$teamId}:activity",
+                now()->addMinutes(15),
+                fn () => Activity::where('team_id', $teamId)
+                    ->latest()
+                    ->take(8)
+                    ->with('user')
+                    ->get()
+                    ->map(fn (Activity $activity) => [
+                        'id' => $activity->id,
+                        'type' => $activity->type,
+                        'user_name' => $activity->user->name,
+                        'data' => $activity->data,
+                        'created_at' => $activity->created_at->toISOString(),
+                    ])
+                    ->all()
+            ))
+            ->sortByDesc('created_at')
+            ->values()
+            ->take(8);
     }
 
+    /** @return Collection<int, array<string, mixed>> */
     private function notificationsPreview($user): Collection
     {
         return $user->unreadNotifications()
@@ -118,7 +148,7 @@ class DashboardController extends Controller
                 'id' => $notification->id,
                 'type' => class_basename($notification->type),
                 'data' => $notification->data,
-                'created_at' => $notification->created_at,
+                'created_at' => $notification->created_at->toISOString(),
             ]);
     }
 }

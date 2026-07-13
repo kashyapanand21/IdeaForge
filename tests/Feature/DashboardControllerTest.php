@@ -172,8 +172,20 @@ test('recent activity only includes activity from teams the user belongs to', fu
         'team_id' => $otherTeam->id,
         'type' => 'idea_status_changed',
     ]);
+    $version = \Inertia\Inertia::getVersion();
 
     $this->actingAs($user)
+        ->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $version])
+        ->get(route('dashboard'))
+        ->assertOk();
+
+    $this->actingAs($user)
+        ->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => $version,
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data' => 'recentActivity',
+        ])
         ->get(route('dashboard'))
         ->assertInertia(fn ($page) => $page
             ->component('dashboard')

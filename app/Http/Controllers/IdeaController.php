@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Facades\Cache;
 
 class IdeaController extends Controller
 {
@@ -53,6 +54,7 @@ class IdeaController extends Controller
             // default to raw if status not sent
             'status' => $request->input('status', 'raw'),
         ]);
+        Cache::forget("dashboard:user:{$idea->user_id}:ideas-summary");
 
         return redirect()->route('ideas.show', $idea)
             ->with('status', 'Idea created.');
@@ -92,6 +94,7 @@ class IdeaController extends Controller
         $this->authorize('update', $idea);
 
         $idea->update($request->validated());
+        Cache::forget("dashboard:user:{$idea->user_id}:ideas-summary");
 
         return redirect()->route('ideas.show', $idea)
             ->with('status', 'Idea updated.');
@@ -102,6 +105,7 @@ class IdeaController extends Controller
         $this->authorize('delete', $idea);
 
         $idea->delete();
+        Cache::forget("dashboard:user:{$idea->user_id}:ideas-summary");
 
         return redirect()->route('ideas.index')
             ->with('status', 'Idea deleted.');
@@ -125,6 +129,7 @@ class IdeaController extends Controller
         $idea->update([
             'team_id' => $team->id,
         ]);
+        Cache::forget("dashboard:user:{$idea->user_id}:ideas-summary");
 
         return redirect()->route('ideas.show', $idea)
             ->with('status', 'Idea shared to team.');
@@ -145,6 +150,7 @@ class IdeaController extends Controller
         if ($oldStatus !== $idea->status) {
             IdeaStatusChanged::dispatch($idea, $oldStatus, $request->user()->id);
         }
+        Cache::forget("dashboard:user:{$idea->user_id}:ideas-summary");
 
         return back()->with('status', 'Status updated.');
     }

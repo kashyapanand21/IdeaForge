@@ -7,6 +7,7 @@ use App\Models\Hackathon;
 use App\Models\HackathonMilestone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class HackathonMilestoneController extends Controller
 {
@@ -16,6 +17,7 @@ class HackathonMilestoneController extends Controller
             ...$request->validated(),
             'status' => 'pending',
         ]);
+        Cache::forget("dashboard:team:{$hackathon->team_id}:deadlines");
 
         return back()->with('status', 'Milestone added.');
     }
@@ -32,6 +34,7 @@ class HackathonMilestoneController extends Controller
         ]);
 
         $milestone->update($validated);
+        Cache::forget("dashboard:team:{$milestone->hackathon->team_id}:deadlines");
 
         return back()->with('status', 'Milestone updated.');
     }
@@ -41,6 +44,7 @@ class HackathonMilestoneController extends Controller
         $this->authorize('markDone', $milestone);
 
         $milestone->markAsDone();
+        Cache::forget("dashboard:team:{$milestone->hackathon->team_id}:deadlines");
 
         return back()->with('status', 'Milestone marked done.');
     }
@@ -50,6 +54,7 @@ class HackathonMilestoneController extends Controller
         $this->authorize('delete', $milestone);
 
         $milestone->delete();
+        Cache::forget("dashboard:team:{$milestone->hackathon->team_id}:deadlines");
 
         return back()->with('status', 'Milestone deleted.');
     }

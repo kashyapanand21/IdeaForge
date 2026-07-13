@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -57,6 +58,7 @@ class Activity extends Model
     /** @param array<string, mixed> $data */
     public static function log(Team $team, User $user, string $type, ?Model $subject, array $data): self
     {
+        Cache::forget("dashboard:team:{$team->id}:activity");
         return self::create([
             'team_id' => $team->id,
             'user_id' => $user->id,
