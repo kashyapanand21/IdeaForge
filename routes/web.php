@@ -9,8 +9,10 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HackathonController;
 use App\Http\Controllers\HackathonMilestoneController;
+use App\Http\Controllers\IdeaAttachmentController;
 use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamInviteController;
 use App\Http\Controllers\TeamMemberController;
@@ -55,7 +57,7 @@ Route::middleware('auth')->group(function () {
 
     // App routes — require verified email
     Route::middleware('verified')->group(function () {
-        Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // Ideas — real resource routes replacing the old stubs
         Route::resource('ideas', IdeaController::class);
@@ -75,18 +77,28 @@ Route::middleware('auth')->group(function () {
             ->name('comments.update');
         Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
             ->name('comments.destroy');
+        Route::post('/ideas/{idea}/attachments', [IdeaAttachmentController::class, 'store'])
+            ->name('idea-attachments.store');
+        Route::delete('/attachments/{attachment}', [IdeaAttachmentController::class, 'destroy'])
+            ->name('idea-attachments.destroy');
 
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 
         Route::inertia('/profile', 'profile/index')->name('profile.index');
-        Route::patch('/profile', fn () => redirect('/profile'))->name('profile.update');
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
+        Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
 
         // Teams
         Route::resource('teams', TeamController::class);
         Route::post('/teams/{team}/transfer-ownership', [TeamController::class, 'transferOwnership'])
             ->name('teams.transfer-ownership');
+        Route::post('/teams/{team}/avatar', [TeamController::class, 'updateAvatar'])
+            ->name('teams.avatar.update');
+        Route::delete('/teams/{team}/avatar', [TeamController::class, 'destroyAvatar'])
+            ->name('teams.avatar.destroy');
 
         Route::post('/teams/{team}/invites', [TeamInviteController::class, 'store'])
             ->name('teams.invites.store');

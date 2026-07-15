@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Team\CreateTeamRequest;
 use App\Http\Requests\Team\TransferOwnershipRequest;
 use App\Http\Requests\Team\UpdateTeamRequest;
+use App\Http\Requests\UpdateAvatarRequest;
 use App\Models\Team;
 use App\Models\TeamMember;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -110,5 +112,32 @@ class TeamController extends Controller
         });
 
         return back()->with('status', 'Ownership transferred.');
+    }
+
+    public function updateAvatar(UpdateAvatarRequest $request, Team $team): RedirectResponse
+    {
+        $this->authorize('update', $team);
+
+        if ($team->getRawOriginal('avatar')) {
+            Storage::disk('public')->delete($team->getRawOriginal('avatar'));
+        }
+
+        $path = $request->file('avatar')->store('team-avatars', 'public');
+
+        $team->update(['avatar' => $path]);
+
+        return back()->with('status', 'Team avatar updated.');
+    }
+
+    public function destroyAvatar(Team $team): RedirectResponse
+    {
+        $this->authorize('update', $team);
+
+        if ($team->getRawOriginal('avatar')) {
+            Storage::disk('public')->delete($team->getRawOriginal('avatar'));
+            $team->update(['avatar' => null]);
+        }
+
+        return back()->with('status', 'Team avatar removed.');
     }
 }

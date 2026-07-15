@@ -1,5 +1,6 @@
 import { Head, useForm, router, usePage } from '@inertiajs/react';
-import type { FormEventHandler } from 'react';
+import { useRef } from 'react';
+import type { ChangeEvent, FormEventHandler } from 'react';
 import AppLayout from '@/layouts/AppLayout';
 import type { Auth } from '@/types/auth';
 import type { Team, TeamInvite, TeamMember } from '@/types/models';
@@ -33,6 +34,26 @@ export default function TeamSettings({ team, invites }: Props) {
     const submitTeam: FormEventHandler = (e) => {
         e.preventDefault();
         teamForm.patch(route('teams.update', team.id));
+    };
+
+    const avatarForm = useForm<{ avatar: File | null }>({ avatar: null });
+    const avatarInputRef = useRef<HTMLInputElement>(null);
+
+    const handleAvatarSelected = (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        avatarForm.setData('avatar', file);
+        avatarForm.post(route('teams.avatar.update', team.id), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => avatarForm.reset(),
+        });
+        e.target.value = '';
+    };
+
+    const handleAvatarRemove = () => {
+        router.delete(route('teams.avatar.destroy', team.id), { preserveScroll: true });
     };
 
     const submitInvite: FormEventHandler = (e) => {
@@ -79,6 +100,52 @@ export default function TeamSettings({ team, invites }: Props) {
                         {/* Team profile */}
                         <section className="bg-surface-container-lowest rounded-xl p-8 border border-outline-variant/30 shadow-sm">
                             <h2 className="text-xl font-semibold mb-6">Team Profile</h2>
+
+                            <div className="flex items-center gap-6 pb-6 mb-6 border-b border-outline-variant/20">
+                                <div className="w-20 h-20 rounded-xl overflow-hidden border-2 border-outline-variant bg-primary-container flex items-center justify-center shrink-0">
+                                    {team.avatar ? (
+                                        <img src={team.avatar} alt={team.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <span className="text-3xl font-bold text-on-primary-container">
+                                            {team.name.charAt(0).toUpperCase()}
+                                        </span>
+                                    )}
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-semibold">Team Avatar</h3>
+                                    <p className="text-xs text-on-surface-variant mt-1">JPG, GIF or PNG. Max 800KB.</p>
+                                    <div className="flex gap-2 mt-3">
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            ref={avatarInputRef}
+                                            onChange={handleAvatarSelected}
+                                            className="hidden"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => avatarInputRef.current?.click()}
+                                            disabled={avatarForm.processing}
+                                            className="px-3 py-1.5 bg-surface-container-high rounded-lg text-xs font-semibold hover:bg-surface-variant transition-colors disabled:opacity-60"
+                                        >
+                                            {avatarForm.processing ? 'Uploading...' : 'Update'}
+                                        </button>
+                                        {team.avatar && (
+                                            <button
+                                                type="button"
+                                                onClick={handleAvatarRemove}
+                                                className="px-3 py-1.5 text-error rounded-lg text-xs font-semibold hover:bg-error-container/20 transition-colors"
+                                            >
+                                                Remove
+                                            </button>
+                                        )}
+                                    </div>
+                                    {avatarForm.errors.avatar && (
+                                        <p className="text-xs text-error mt-2">{avatarForm.errors.avatar}</p>
+                                    )}
+                                </div>
+                            </div>
+
                             <form onSubmit={submitTeam} className="space-y-5">
                                 <div className="flex flex-col gap-1.5">
                                     <label className="text-sm font-semibold text-on-surface-variant">Team Name</label>

@@ -80,6 +80,12 @@ class Idea extends Model
         return $this->hasMany(Hackathon::class);
     }
 
+    /** @return HasMany<IdeaAttachment, Idea> */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(IdeaAttachment::class);
+    }
+
     // --- Status helpers ---
 
     public function isPrivate(): bool

@@ -1,6 +1,6 @@
-import { Head, useForm } from '@inertiajs/react';
-import { usePage } from '@inertiajs/react';
-import type { FormEventHandler } from 'react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { useRef } from 'react';
+import type { ChangeEvent, FormEventHandler } from 'react';
 import AppLayout from '@/layouts/AppLayout';
 import type { Auth } from '@/types/auth';
 
@@ -21,6 +21,26 @@ export default function ProfileIndex() {
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         patch('/profile');
+    };
+
+    const avatarForm = useForm<{ avatar: File | null }>({ avatar: null });
+    const avatarInputRef = useRef<HTMLInputElement>(null);
+
+    const handleAvatarSelected = (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        avatarForm.setData('avatar', file);
+        avatarForm.post(route('profile.avatar.update'), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => avatarForm.reset(),
+        });
+        e.target.value = '';
+    };
+
+    const handleAvatarRemove = () => {
+        router.delete(route('profile.avatar.destroy'), { preserveScroll: true });
     };
 
     return (
@@ -50,31 +70,47 @@ export default function ProfileIndex() {
 
                                 {/* Avatar */}
                                 <div className="flex items-center gap-8 pb-6 border-b border-outline-variant/20">
-                                    <div className="relative group cursor-pointer">
-                                        <div className="w-24 h-24 rounded-xl overflow-hidden border-2 border-outline-variant bg-primary-container flex items-center justify-center">
-                                            {auth.user.avatar ? (
-                                                <img src={auth.user.avatar} alt={auth.user.name} className="w-full h-full object-cover" />
-                                            ) : (
-                                                <span className="text-4xl font-bold text-on-primary-container">
-                                                    {auth.user.name.charAt(0).toUpperCase()}
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div className="absolute inset-0 bg-on-surface/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-xl">
-                                            <span className="material-symbols-outlined text-white">upload</span>
-                                        </div>
+                                    <div className="w-24 h-24 rounded-xl overflow-hidden border-2 border-outline-variant bg-primary-container flex items-center justify-center shrink-0">
+                                        {auth.user.avatar ? (
+                                            <img src={auth.user.avatar} alt={auth.user.name} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <span className="text-4xl font-bold text-on-primary-container">
+                                                {auth.user.name.charAt(0).toUpperCase()}
+                                            </span>
+                                        )}
                                     </div>
                                     <div>
                                         <h3 className="text-sm font-semibold">Profile Picture</h3>
                                         <p className="text-xs text-on-surface-variant mt-1">JPG, GIF or PNG. Max 800KB.</p>
                                         <div className="flex gap-2 mt-3">
-                                            <button type="button" className="px-3 py-1.5 bg-surface-container-high rounded-lg text-xs font-semibold hover:bg-surface-variant transition-colors">
-                                                Update
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                ref={avatarInputRef}
+                                                onChange={handleAvatarSelected}
+                                                className="hidden"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => avatarInputRef.current?.click()}
+                                                disabled={avatarForm.processing}
+                                                className="px-3 py-1.5 bg-surface-container-high rounded-lg text-xs font-semibold hover:bg-surface-variant transition-colors disabled:opacity-60"
+                                            >
+                                                {avatarForm.processing ? 'Uploading...' : 'Update'}
                                             </button>
-                                            <button type="button" className="px-3 py-1.5 text-error rounded-lg text-xs font-semibold hover:bg-error-container/20 transition-colors">
-                                                Remove
-                                            </button>
+                                            {auth.user.avatar && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleAvatarRemove}
+                                                    className="px-3 py-1.5 text-error rounded-lg text-xs font-semibold hover:bg-error-container/20 transition-colors"
+                                                >
+                                                    Remove
+                                                </button>
+                                            )}
                                         </div>
+                                        {avatarForm.errors.avatar && (
+                                            <p className="text-xs text-error mt-2">{avatarForm.errors.avatar}</p>
+                                        )}
                                     </div>
                                 </div>
 
