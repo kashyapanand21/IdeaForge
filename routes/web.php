@@ -59,6 +59,12 @@ Route::middleware('auth')->group(function () {
     Route::middleware('verified')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+        // Literal path registered BEFORE the ideas resource route — otherwise
+        // GET /ideas/{idea} (from Route::resource below) would greedily match
+        // /ideas/export/csv first, treating "export" as an idea ID and 404ing
+        // before this route is ever reached.
+        Route::get('/ideas/export/csv', [IdeaController::class, 'exportCsv'])->name('ideas.export');
+
         // Ideas — real resource routes replacing the old stubs
         Route::resource('ideas', IdeaController::class);
         Route::post('/ideas/{idea}/share', [IdeaController::class, 'share'])
@@ -117,6 +123,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/hackathons', [HackathonController::class, 'index'])->name('hackathons.index');
         Route::post('/hackathons', [HackathonController::class, 'store'])->name('hackathons.store');
         Route::get('/hackathons/{hackathon}', [HackathonController::class, 'show'])->name('hackathons.show');
+        Route::get('/hackathons/{hackathon}/export/csv', [HackathonController::class, 'exportMilestonesCsv'])
+            ->name('hackathons.export-milestones');
         Route::post('/hackathons/{hackathon}/status', [HackathonController::class, 'changeStatus'])->name('hackathons.status');
         Route::delete('/hackathons/{hackathon}', [HackathonController::class, 'destroy'])->name('hackathons.destroy');
 

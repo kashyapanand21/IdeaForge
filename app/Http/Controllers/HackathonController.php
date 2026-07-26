@@ -2,16 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Concerns\ExportsCsv;
 use App\Http\Requests\Hackathon\CreateHackathonRequest;
 use App\Models\Hackathon;
+use App\Models\HackathonMilestone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\Cache;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HackathonController extends Controller
 {
+    use ExportsCsv;
+
     public function index(): Response
     {
         $user = auth()->user();
@@ -49,6 +55,27 @@ class HackathonController extends Controller
         return Inertia::render('hackathons/show', [
             'hackathon' => $hackathon,
         ]);
+    }
+
+    public function exportMilestonesCsv(Hackathon $hackathon): StreamedResponse
+    {
+        $this->authorize('view', $hackathon);
+
+        $hackathon->load('milestones.assignedTo');
+
+        $rows = $hackathon->milestones->map(fn (HackathonMilestone $milestone): array => [
+            $milestone->title,
+            $milestone->status,
+            $milestone->assignedTo?->name ?? 'Unassigned',
+            $milestone->due_date?->toDateString(),
+            $milestone->completed_at?->toDateString(),
+        ]);
+
+        return $this->streamCsv(
+            Str::slug($hackathon->name).'-milestones-'.now()->format('Y-m-d').'.csv',
+            ['Milestone', 'Status', 'Assigned To', 'Due Date', 'Completed At'],
+            $rows
+        );
     }
 
     public function changeStatus(Request $request, Hackathon $hackathon): RedirectResponse

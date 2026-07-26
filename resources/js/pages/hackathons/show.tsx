@@ -139,10 +139,19 @@ export default function HackathonShow({ hackathon }: HackathonShowProps) {
                         <div className="bg-white rounded-xl shadow-sm border border-outline-variant/30 overflow-hidden">
                             <div className="px-8 py-5 flex justify-between items-center border-b border-outline-variant/20">
                                 <h2 className="text-xl font-semibold text-on-surface">Development Milestones</h2>
-                                <button className="flex items-center gap-2 bg-primary px-4 py-2 text-white rounded-lg text-sm font-semibold hover:opacity-90 transition-all">
-                                    <span className="material-symbols-outlined text-sm">add_task</span>
-                                    Add Milestone
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    
+                                        href={route('hackathons.export-milestones', hackathon.id)}
+                                        className="flex items-center gap-2 border border-outline-variant px-4 py-2 text-on-surface-variant rounded-lg text-sm font-semibold hover:bg-surface-container-low transition-all"
+                                    >
+                                        <span className="material-symbols-outlined text-sm">download</span>
+                                        Export CSV
+                                    </a>
+                                    <button className="flex items-center gap-2 bg-primary px-4 py-2 text-white rounded-lg text-sm font-semibold hover:opacity-90 transition-all">
+                                        <span className="material-symbols-outlined text-sm">add_task</span>
+                                        Add Milestone
+                                    </button>
+                                </div>
                             </div>
                             <div className="divide-y divide-outline-variant/10">
                                 {milestones.length === 0 && (

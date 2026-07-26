@@ -12,7 +12,16 @@ export default function IdeasIndex({ privateIdeas, sharedIdeas }: Props) {
         <AppLayout active="ideas">
             <Head title="My Ideas | IdeaForge" />
             <div className="max-w-5xl mx-auto px-6 py-8">
-                <h1 className="text-3xl font-bold text-on-surface mb-8">My Ideas</h1>
+                <div className="flex items-center justify-between mb-8">
+                    <h1 className="text-3xl font-bold text-on-surface">My Ideas</h1>
+                    
+                        href={route('ideas.export')}
+                        className="flex items-center gap-2 px-4 py-2 border border-outline-variant text-on-surface-variant text-sm font-medium rounded-lg hover:bg-surface-container transition-all"
+                    >
+                        <span className="material-symbols-outlined text-lg">download</span>
+                        Export CSV
+                    </a>
+                </div>
 
                 <section className="mb-10">
                     <h2 className="text-xl font-semibold text-on-surface mb-4">

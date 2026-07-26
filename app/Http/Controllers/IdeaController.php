@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Concerns\ExportsCsv;
 use App\Events\IdeaStatusChanged;
 use App\Http\Requests\Idea\CreateIdeaRequest;
 use App\Http\Requests\Idea\UpdateIdeaRequest;
@@ -9,12 +10,15 @@ use App\Models\Idea;
 use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\Cache;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IdeaController extends Controller
 {
+    use ExportsCsv;
+
     public function index(): Response
     {
         $user = auth()->user();
@@ -29,6 +33,28 @@ class IdeaController extends Controller
             'privateIdeas' => $privateIdeas,
             'sharedIdeas' => $sharedIdeas,
         ]);
+    }
+
+    public function exportCsv(): StreamedResponse
+    {
+        $ideas = auth()->user()->ideas()->with('team')->latest()->get();
+
+        $rows = $ideas->map(fn (Idea $idea): array => [
+            $idea->title,
+            $idea->status,
+            $idea->isShared() && $idea->team !== null ? $idea->team->name : 'Private',
+            $idea->problem,
+            $idea->solution,
+            $idea->target_user,
+            $idea->biggest_risk,
+            $idea->created_at?->toDateString(),
+        ]);
+
+        return $this->streamCsv(
+            'my-ideas-'.now()->format('Y-m-d').'.csv',
+            ['Title', 'Status', 'Visibility', 'Problem', 'Solution', 'Target User', 'Biggest Risk', 'Created At'],
+            $rows
+        );
     }
 
     public function create(): Response
@@ -67,7 +93,7 @@ class IdeaController extends Controller
         $this->authorize('view', $idea);
 
         // Load relationships needed by the frontend
-        $idea->load(['user', 'team', 'votes', 'comments.user']);
+        $idea->load(['user', 'team', 'votes', 'comments.user', 'attachments.user']);
 
         return Inertia::render('ideas/show', [
             'idea' => $idea,
