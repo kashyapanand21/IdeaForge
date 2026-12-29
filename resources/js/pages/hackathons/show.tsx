@@ -140,7 +140,7 @@ export default function HackathonShow({ hackathon }: HackathonShowProps) {
                             <div className="px-8 py-5 flex justify-between items-center border-b border-outline-variant/20">
                                 <h2 className="text-xl font-semibold text-on-surface">Development Milestones</h2>
                                 <div className="flex items-center gap-2">
-                                    
+                                    <a
                                         href={route('hackathons.export-milestones', hackathon.id)}
                                         className="flex items-center gap-2 border border-outline-variant px-4 py-2 text-on-surface-variant rounded-lg text-sm font-semibold hover:bg-surface-container-low transition-all"
                                     >

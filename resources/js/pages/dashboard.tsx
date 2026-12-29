@@ -41,15 +41,16 @@ type NotificationItem = {
 type DashboardProps = {
     upcomingDeadlines: DeadlineItem[];
     ideasSummary: IdeasSummary;
-    recentActivity: ActivityItem[];
-    notificationsPreview: NotificationItem[];
+    recentActivity?: ActivityItem[];
+    notificationsPreview?: NotificationItem[];
 };
 
 export default function Dashboard({
     upcomingDeadlines,
     ideasSummary,
-    recentActivity,
-    notificationsPreview,
+    // These two are deferred, so they are undefined on the first render
+    recentActivity = [],
+    notificationsPreview = [],
 }: DashboardProps) {
     return (
         <AppLayout active="dashboard">

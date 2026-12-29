@@ -14,7 +14,7 @@ export default function IdeasIndex({ privateIdeas, sharedIdeas }: Props) {
             <div className="max-w-5xl mx-auto px-6 py-8">
                 <div className="flex items-center justify-between mb-8">
                     <h1 className="text-3xl font-bold text-on-surface">My Ideas</h1>
-                    
+                    <a
                         href={route('ideas.export')}
                         className="flex items-center gap-2 px-4 py-2 border border-outline-variant text-on-surface-variant text-sm font-medium rounded-lg hover:bg-surface-container transition-all"
                     >
